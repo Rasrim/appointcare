@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "345448244976",
+    "firebase_url": "https://appointcare-5a0e8-default-rtdb.firebaseio.com",
+    "project_id": "appointcare-5a0e8",
+    "storage_bucket": "appointcare-5a0e8.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:345448244976:android:31cefe38aa05c19e2d4435",
+        "android_client_info": {
+          "package_name": "com.example.appointcare"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCuEmJfqw1nd7qpdggAE6BF9C09QTeB3Zs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
