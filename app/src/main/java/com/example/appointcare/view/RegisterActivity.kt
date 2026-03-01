@@ -1,12 +1,13 @@
 package com.example.appointcare.view
 
+import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -16,48 +17,60 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.appointcare.model.UserModel
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.database.FirebaseDatabase
+import com.google.firebase.firestore.FirebaseFirestore
 
 class RegisterActivity : ComponentActivity() {
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent {
-            RegistrationBody()
-        }
+        setContent { RegistrationBody() }
     }
 }
 
-@Preview
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RegistrationBody() {
 
     val context = LocalContext.current
     val auth = FirebaseAuth.getInstance()
-    val database = FirebaseDatabase.getInstance().reference
+    val db = FirebaseFirestore.getInstance()
 
     var email by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
+    var isLoading by remember { mutableStateOf(false) }
 
-    Scaffold { padding ->
+    val textFieldColors = OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = Color.White,
+        unfocusedBorderColor = Color.Gray,
+        focusedTextColor = Color.White,
+        unfocusedTextColor = Color.White,
+        cursorColor = Color.White
+    )
+
+    Scaffold(
+        containerColor = Color(0xFF0A0F2C)
+    ) { padding ->
+
         Column(
             modifier = Modifier
                 .padding(padding)
                 .fillMaxSize()
-                .background(Color(0xFF0A0F2C))
                 .padding(horizontal = 40.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
 
-            Spacer(modifier = Modifier.height(150.dp))
+            Spacer(modifier = Modifier.height(120.dp))
 
             Text(
                 text = "Register",
@@ -69,14 +82,26 @@ fun RegistrationBody() {
             Spacer(modifier = Modifier.height(30.dp))
 
             OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                placeholder = { Text("Full Name") },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(50.dp),
+                textStyle = TextStyle(color = Color.White),
+                colors = textFieldColors
+            )
+
+            Spacer(modifier = Modifier.height(15.dp))
+
+            OutlinedTextField(
                 value = email,
-                onValueChange = { email = it },
+                onValueChange = { email = it.trim() }, // FIXED
                 placeholder = { Text("Email") },
                 modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 shape = RoundedCornerShape(50.dp),
-                textStyle = LocalTextStyle.current.copy(color = Color.White),
-                colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                textStyle = TextStyle(color = Color.White),
+                colors = textFieldColors
             )
 
             Spacer(modifier = Modifier.height(15.dp))
@@ -84,12 +109,12 @@ fun RegistrationBody() {
             OutlinedTextField(
                 value = password,
                 onValueChange = { password = it },
-                placeholder = { Text("Password") },
+                placeholder = { Text("Password (min 6 characters)") },
                 modifier = Modifier.fillMaxWidth(),
                 visualTransformation = PasswordVisualTransformation(),
                 shape = RoundedCornerShape(50.dp),
-                textStyle = LocalTextStyle.current.copy(color = Color.White),
-                colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                textStyle = TextStyle(color = Color.White),
+                colors = textFieldColors
             )
 
             Spacer(modifier = Modifier.height(15.dp))
@@ -101,8 +126,8 @@ fun RegistrationBody() {
                 modifier = Modifier.fillMaxWidth(),
                 visualTransformation = PasswordVisualTransformation(),
                 shape = RoundedCornerShape(50.dp),
-                textStyle = LocalTextStyle.current.copy(color = Color.White),
-                colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                textStyle = TextStyle(color = Color.White),
+                colors = textFieldColors
             )
 
             Spacer(modifier = Modifier.height(25.dp))
@@ -111,13 +136,13 @@ fun RegistrationBody() {
                 onClick = {
 
                     when {
-                        email.isBlank() || password.isBlank() || confirmPassword.isBlank() -> {
-                            Toast.makeText(context, "All fields required", Toast.LENGTH_SHORT).show()
+                        name.isBlank() || email.isBlank() || password.isBlank() || confirmPassword.isBlank() -> {
+                            Toast.makeText(context, "All fields are required", Toast.LENGTH_SHORT).show()
                             return@Button
                         }
 
-                        !email.endsWith("@gmail.com") -> {
-                            Toast.makeText(context, "Use Gmail address", Toast.LENGTH_SHORT).show()
+                        password.length < 6 -> {
+                            Toast.makeText(context, "Password must be at least 6 characters", Toast.LENGTH_SHORT).show()
                             return@Button
                         }
 
@@ -127,58 +152,108 @@ fun RegistrationBody() {
                         }
                     }
 
+                    isLoading = true
+
                     auth.createUserWithEmailAndPassword(email, password)
-                        .addOnSuccessListener {
+                        .addOnCompleteListener { task ->
 
-                            val user = auth.currentUser
+                            if (task.isSuccessful) {
 
-                            user?.sendEmailVerification()
-                                ?.addOnSuccessListener {
+                                val firebaseUser = auth.currentUser
 
-                                    val uid = user.uid
-                                    val userMap = mapOf(
-                                        "email" to email,
-                                        "uid" to uid
-                                    )
-
-                                    database.child("users").child(uid).setValue(userMap)
-
-                                    Toast.makeText(
-                                        context,
-                                        "Verification link sent to your email",
-                                        Toast.LENGTH_LONG
-                                    ).show()
-
-                                    auth.signOut()
-
-                                    context.startActivity(
-                                        Intent(context, LoginActivity::class.java)
-                                    )
+                                if (firebaseUser == null) {
+                                    Toast.makeText(context, "Unexpected error occurred", Toast.LENGTH_SHORT).show()
+                                    isLoading = false
+                                    return@addOnCompleteListener
                                 }
-                                ?.addOnFailureListener {
-                                    Toast.makeText(
-                                        context,
-                                        it.message,
-                                        Toast.LENGTH_SHORT
-                                    ).show()
-                                }
-                        }
-                        .addOnFailureListener {
-                            Toast.makeText(context, it.message, Toast.LENGTH_SHORT).show()
+
+                                firebaseUser.sendEmailVerification()
+
+                                val uid = firebaseUser.uid
+
+                                val user = UserModel(
+                                    uid = uid,
+                                    email = email,
+                                    fullName = name
+                                )
+
+                                db.collection("users")
+                                    .document(uid)
+                                    .set(user)
+                                    .addOnSuccessListener {
+
+                                        auth.signOut()
+
+                                        Toast.makeText(
+                                            context,
+                                            "Verification email sent. Please verify before login.",
+                                            Toast.LENGTH_LONG
+                                        ).show()
+
+                                        isLoading = false
+
+                                        context.startActivity(
+                                            Intent(context, LoginActivity::class.java)
+                                        )
+                                        (context as? Activity)?.finish()
+                                    }
+                                    .addOnFailureListener {
+                                        Toast.makeText(
+                                            context,
+                                            "Failed to save user: ${it.message}",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                        isLoading = false
+                                    }
+
+                            } else {
+                                Toast.makeText(
+                                    context,
+                                    "Registration failed: ${task.exception?.message}",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                                isLoading = false
+                            }
                         }
                 },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(55.dp),
-                shape = RoundedCornerShape(50.dp)
+                shape = RoundedCornerShape(50.dp),
+                enabled = !isLoading
             ) {
-                Text("REGISTER", fontWeight = FontWeight.Bold)
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        color = Color.White,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text("REGISTER", fontWeight = FontWeight.Bold)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            Row {
+                Text(
+                    text = "Already have an account? ",
+                    color = Color.LightGray,
+                    fontSize = 13.sp
+                )
+
+                Text(
+                    text = "Login",
+                    color = Color(0xFF4CAF50),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clickable {
+                        context.startActivity(
+                            Intent(context, LoginActivity::class.java)
+                        )
+                        (context as? Activity)?.finish()
+                    }
+                )
             }
         }
     }
-}
-@Preview
-@Composable
-fun RegisterScreenPreview() {
-    RegistrationBody()
 }

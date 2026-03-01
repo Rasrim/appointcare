@@ -1,15 +1,18 @@
 package com.example.appointcare.view
 
+import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -17,14 +20,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -39,7 +38,7 @@ class LoginActivity : ComponentActivity() {
     }
 }
 
-@Preview
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LoginBody() {
 
@@ -49,47 +48,55 @@ fun LoginBody() {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var visibility by remember { mutableStateOf(false) }
+    var isLoading by remember { mutableStateOf(false) }
 
-    val registerText = buildAnnotatedString {
-        pushStringAnnotation("REGISTER", "register")
-        withStyle(
-            SpanStyle(
-                color = Color.White,
-                fontWeight = FontWeight.Bold,
-                textDecoration = TextDecoration.Underline
-            )
-        ) {
-            append("If you are new, then Register Here")
-        }
-        pop()
-    }
+    val textFieldColors = OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = Color.White,
+        unfocusedBorderColor = Color.Gray,
+        focusedTextColor = Color.White,
+        unfocusedTextColor = Color.White,
+        cursorColor = Color.White
+    )
 
-    Scaffold { paddingValues ->
+    Scaffold(
+        containerColor = Color(0xFF0A0F2C)
+    ) { paddingValues ->
+
         Column(
             modifier = Modifier
                 .padding(paddingValues)
                 .fillMaxSize()
-                .background(Color(0xFF0A0F2C))
                 .padding(horizontal = 40.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
 
-            Spacer(modifier = Modifier.height(160.dp))
+            Spacer(modifier = Modifier.height(150.dp))
 
-            Text("Login", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            Text(
+                text = "Login",
+                color = Color.White,
+                fontSize = 28.sp,
+                fontWeight = FontWeight.Bold
+            )
 
             Spacer(modifier = Modifier.height(30.dp))
 
             OutlinedTextField(
                 value = email,
-                onValueChange = { email = it },
+                onValueChange = { email = it.trim() },
                 leadingIcon = {
-                    Icon(painterResource(R.drawable.baseline_person_24), null, tint = Color.White)
+                    Icon(
+                        painter = painterResource(R.drawable.baseline_person_24),
+                        contentDescription = null,
+                        tint = Color.White
+                    )
                 },
-                placeholder = { Text("Email", color = Color.White) },
+                placeholder = { Text("Email") },
                 shape = RoundedCornerShape(50.dp),
                 modifier = Modifier.fillMaxWidth(),
-                textStyle = LocalTextStyle.current.copy(color = Color.White)
+                textStyle = TextStyle(color = Color.White),
+                singleLine = true,
+                colors = textFieldColors
             )
 
             Spacer(modifier = Modifier.height(20.dp))
@@ -100,26 +107,30 @@ fun LoginBody() {
                 trailingIcon = {
                     IconButton(onClick = { visibility = !visibility }) {
                         Icon(
-                            painter = if (visibility)
-                                painterResource(R.drawable.outline_visibility_24)
-                            else painterResource(R.drawable.baseline_visibility_off_24),
-                            null, tint = Color.White
+                            imageVector = if (visibility)
+                                Icons.Filled.Visibility
+                            else
+                                Icons.Filled.VisibilityOff,
+                            contentDescription = null,
+                            tint = Color.White
                         )
                     }
                 },
                 visualTransformation =
                     if (visibility) VisualTransformation.None
                     else PasswordVisualTransformation(),
-                placeholder = { Text("Password", color = Color.White) },
+                placeholder = { Text("Password") },
                 shape = RoundedCornerShape(50.dp),
                 modifier = Modifier.fillMaxWidth(),
-                textStyle = LocalTextStyle.current.copy(color = Color.White)
+                textStyle = TextStyle(color = Color.White),
+                singleLine = true,
+                colors = textFieldColors
             )
 
             Spacer(modifier = Modifier.height(10.dp))
 
             Text(
-                "Forgot Password?",
+                text = "Forgot Password?",
                 color = Color.White,
                 modifier = Modifier
                     .align(Alignment.End)
@@ -134,36 +145,74 @@ fun LoginBody() {
 
             Button(
                 onClick = {
+
                     if (email.isBlank() || password.isBlank()) {
                         Toast.makeText(context, "Fill all fields", Toast.LENGTH_SHORT).show()
-                    } else {
-                        userViewModel.login(email, password) { success, msg ->
-                            if (success) {
-                                context.startActivity(
-                                    Intent(context, DashboardActivity::class.java)
-                                )
-                            } else {
-                                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                        return@Button
+                    }
+
+                    isLoading = true
+
+                    userViewModel.login(email, password) { success, msg ->
+                        isLoading = false
+
+                        if (success) {
+
+                            val intent = Intent(context, DashboardActivity::class.java).apply {
+                                flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                                        Intent.FLAG_ACTIVITY_CLEAR_TASK
                             }
+
+                            context.startActivity(intent)
+
+                        } else {
+                            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                         }
                     }
                 },
-                modifier = Modifier.fillMaxWidth().height(55.dp),
-                shape = RoundedCornerShape(50.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(55.dp),
+                shape = RoundedCornerShape(50.dp),
+                enabled = !isLoading
             ) {
-                Text("LOGIN")
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        color = Color.White,
+                        strokeWidth = 2.dp,
+                        modifier = Modifier.size(22.dp)
+                    )
+                } else {
+                    Text("LOGIN", fontWeight = FontWeight.Bold)
+                }
             }
 
             Spacer(modifier = Modifier.height(25.dp))
 
-            Text(
-                text = registerText,
-                modifier = Modifier.clickable {
-                    context.startActivity(
-                        Intent(context, RegisterActivity::class.java)
-                    )
-                }
-            )
+            Row(
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+
+                Text(
+                    text = "Don't have an account? ",
+                    color = Color.LightGray,
+                    fontSize = 13.sp
+                )
+
+                Text(
+                    text = "Register",
+                    color = Color(0xFF4CAF50),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clickable {
+                        context.startActivity(
+                            Intent(context, RegisterActivity::class.java)
+                        )
+                        (context as? Activity)?.finish()
+                    }
+                )
+            }
         }
     }
 }

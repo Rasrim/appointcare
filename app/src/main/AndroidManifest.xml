@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <uses-permission android:name="android.permission.INTERNET"/>
+
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -10,38 +12,67 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.AppointCare">
+        android:theme="@style/Theme.AppointCare"
+        tools:targetApi="31">
+
+        <!-- 🔥 ONLY ENTRY POINT -->
         <activity
             android:name=".view.SplashScreen"
             android:exported="true"
-            android:label="@string/app_name"
             android:theme="@style/Theme.AppointCare">
+
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity
-            android:name=".view.RegisterActivity"
-            android:exported="true"
-            android:label="@string/app_name"
-            android:theme="@style/Theme.AppointCare"/>
-        <activity
-            android:name=".view.DashboardActivity"
-            android:exported="true"
-            android:label="@string/app_name"
-            android:theme="@style/Theme.AppointCare"/>
+
+        <!-- Auth Screens -->
         <activity
             android:name=".view.LoginActivity"
-            android:exported="true"
-            android:label="@string/app_name"
-            android:theme="@style/Theme.AppointCare"/>
+            android:exported="false" />
+
+        <activity
+            android:name=".view.RegisterActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".view.ForgetPasswordActivity"
+            android:exported="false" />
+
+        <!-- Main App Screens -->
+        <activity
+            android:name=".view.DashboardActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".view.ProfileActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".view.EditProfileActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".view.BookAppointmentActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".view.DoctorsActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".view.MyAppointmentsActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".view.DoctorDetailsActivity"
+            android:exported="false" />
+
         <activity
             android:name=".MainActivity"
-            android:exported="true"
-            android:label="@string/app_name"
-            android:theme="@style/Theme.AppointCare"/>
+            android:exported="false" />
+
     </application>
 
 </manifest>
